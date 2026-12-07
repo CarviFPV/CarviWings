@@ -80,10 +80,11 @@ Status per `src/sim` directory. "Ported" means the module exists under
 | --- | --- | --- | --- |
 | `math/` | 516 | `math/` (scalar, vec3, quat, rng) | **ported** |
 | `geo/` | 620 + placePicker | `geo/` (wgs84, enu_frame, locations, place_picker) | **ported** |
+| `input/` (types) | 20 | `input/` (FlightInput) | **ported** (device polling stays host-side) |
+| `flight/` core | ~5 300 | `flight/` (atmosphere, config, config_data, state, damage, powerplant, multirotor, physics, rates) | **ported** — fixed-wing and multirotor dynamics, damage, packs and tanks, stick rates |
+| `flight/` rest | ~4 500 | — | ground, launch, flightController, flightModes, uav, builds, livery, telemetry (phase 2b) |
 | `config/` | 119 | — | phase 4 (ion token is browser-side) |
-| `physics/` | 142 | — | phase 2 |
-| `flight/` | 9 844 | — | phase 2 |
-| `input/` (types) | 1 907 | — | phase 2 (device polling stays host-side) |
+| `physics/` | 142 | — | phase 3 (Rapier WASM → the native `rapier` crate) |
 | `terrain/` | 1 080 | — | phase 3 |
 | `environment/` | 3 817 | — | phase 3 |
 | `engine/` | 1 148 | — | phase 3 |
@@ -98,6 +99,15 @@ Not portable by design: `input/keyboard.ts`, `input/gamepad.ts`,
 `input/flightControls.ts` (device I/O) and the Rapier WASM collision world
 (replaced by the native `rapier` crate in phase 3). Everything else in
 `src/sim` is already framework-agnostic.
+
+### Generated data
+
+The airframe table in `flight/config_data.rs` is **generated**, not
+transcribed: `node scripts/port-flight-config.mjs` evaluates the TypeScript
+constants in `src/sim/flight/config.ts` and emits the Rust consts, carrying
+field comments over. While both implementations ship, the TypeScript table
+stays the source of truth — retune there, regenerate, and the two cannot
+drift apart.
 
 ## Conventions carried over
 
