@@ -85,7 +85,7 @@ Status per `src/sim` directory. "Ported" means the module exists under
 | `ai/autopilot` | ~480 | `ai/` (autopilot: fly-to cascade for wings and rotors) | **ported** — the AI's hands, and what RTH flies on |
 | `terrain/` (types) | 39 | `terrain/` (TerrainSampler contract, line_of_sight) | **ported** as the interface + the shared sight line; the field itself is phase 3 |
 | — | — | `time/` (UTC instants, proleptic Gregorian calendar) | **new** — the JS `Date` the environment runs on, as a number |
-| `environment/` | 3 817 | `environment/` (clock, solar, types, sky, weather, wind, visibility, precipitation, sky_profile, generator) | **mostly ported**; METAR, lightning and the video link remain |
+| `environment/` | 3 817 | `environment/` (clock, solar, types, sky, weather, wind, visibility, precipitation, sky_profile, generator, metar, lightning, video_link) | **ported** |
 | `config/` | 119 | — | phase 4 (ion token is browser-side) |
 | `physics/` | 142 | — | phase 3 (Rapier WASM → the native `rapier` crate) |
 | `terrain/` rest | ~1 040 | — | phase 3 (field, cache, settling) |

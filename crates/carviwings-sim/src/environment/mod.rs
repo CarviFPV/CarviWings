@@ -16,20 +16,26 @@
 //!   light, cloud and terrain.
 //! * [`precipitation`] — the screen-space geometry of rain seen from a moving
 //!   cockpit.
-//!
-//! (The METAR decoder, lightning, the weather generator, the sky profile and
-//! the video link follow in the next porting steps.)
+//! * [`metar`] — the aerodrome report, taken in and written back out.
+//! * [`lightning`] — when a storm discharges, where, and how bright the sky is.
+//! * [`video_link`] — the analogue picture's range, break-up and loss.
+//! * [`sky_profile`] — the vertical section the layer viewer draws.
+//! * [`generator`] — the weather the simulator makes up for itself, from the
+//!   mission seed.
 //!
 //! Visibility looks through [`crate::terrain::line_of_sight`], which came with
 //! it: one sight line, shared by the detection model and the video link.
 
 pub mod clock;
 pub mod generator;
+pub mod lightning;
+pub mod metar;
 pub mod precipitation;
 pub mod sky;
 pub mod sky_profile;
 pub mod solar;
 pub mod types;
+pub mod video_link;
 pub mod visibility;
 pub mod weather;
 pub mod wind;
