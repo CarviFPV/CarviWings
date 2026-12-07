@@ -24,8 +24,10 @@
 //! it: one sight line, shared by the detection model and the video link.
 
 pub mod clock;
+pub mod generator;
 pub mod precipitation;
 pub mod sky;
+pub mod sky_profile;
 pub mod solar;
 pub mod types;
 pub mod visibility;

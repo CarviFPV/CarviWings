@@ -83,11 +83,12 @@ Status per `src/sim` directory. "Ported" means the module exists under
 | `input/` (types) | 20 | `input/` (FlightInput) | **ported** (device polling stays host-side) |
 | `flight/` | ~9 000 | `flight/` (atmosphere, config + generated airframe data, state, damage, powerplant, multirotor, physics, rates, flight_modes, flight_controller, ground, launch, livery, telemetry, uav + generated hangar catalogue, builds) | **ported** |
 | `ai/autopilot` | ~480 | `ai/` (autopilot: fly-to cascade for wings and rotors) | **ported** — the AI's hands, and what RTH flies on |
-| `terrain/` (types) | 39 | `terrain/` (TerrainSampler contract) | **ported** as the interface; the field itself is phase 3 |
+| `terrain/` (types) | 39 | `terrain/` (TerrainSampler contract, line_of_sight) | **ported** as the interface + the shared sight line; the field itself is phase 3 |
+| — | — | `time/` (UTC instants, proleptic Gregorian calendar) | **new** — the JS `Date` the environment runs on, as a number |
+| `environment/` | 3 817 | `environment/` (clock, solar, types, sky, weather, wind, visibility, precipitation, sky_profile, generator) | **mostly ported**; METAR, lightning and the video link remain |
 | `config/` | 119 | — | phase 4 (ion token is browser-side) |
 | `physics/` | 142 | — | phase 3 (Rapier WASM → the native `rapier` crate) |
-| `terrain/` rest | ~1 040 | — | phase 3 (field, cache, settling, line of sight) |
-| `environment/` | 3 817 | — | phase 3 |
+| `terrain/` rest | ~1 040 | — | phase 3 (field, cache, settling) |
 | `engine/` | 1 148 | — | phase 3 |
 | `ai/` rest | ~3 700 | — | phase 3 (perception, patrol, enemy controller, terrain avoidance, racers, formations) |
 | `mission/` | 3 899 | — | phase 4 |
@@ -112,6 +113,17 @@ engines, tanks, rates and paints in `src/sim/flight/uav.ts` and references the
 airframe consts rather than copying them. While both implementations ship, the
 TypeScript tables stay the source of truth — retune there, regenerate, and the
 two cannot drift apart.
+
+### Parity tooling
+
+Where a ported module draws from the seeded RNG, its output has to be
+bit-identical to the TypeScript original, so a mission reproduces under both
+while they ship. `scripts/dump-generated-weather.mjs` runs the TypeScript
+generator (from the compiled `.test-build`) over a set of seeds and prints one
+compact JSON object per line; `cargo run --example dump-weather` prints the
+Rust generator's output in the same shape. The two diff line for line, and the
+key values are pinned as bit-identical assertions in the Rust tests
+(`parity_with_the_typescript_original`).
 
 ## Conventions carried over
 
