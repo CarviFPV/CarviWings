@@ -33,3 +33,6 @@ yarn-error.log*
 /test-results/
 /.test-build/
 /.playwright/
+
+# Rust workspace — the staged rewrite (docs/rust-rewrite.md)
+/target

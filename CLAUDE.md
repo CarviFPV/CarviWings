@@ -25,9 +25,13 @@ from a checkout).
 - `npm run bench:sim` — compile and run the simulation benchmarks
 - `npm run desktop:dev` — the desktop window, on a live dev server (needs Rust)
 - `npm run desktop:build` — the packaged desktop application
+- `cargo fmt --all` — format the Rust workspace
+- `cargo clippy --workspace --all-targets -- -D warnings` — lint it
+- `cargo test --workspace` — run the Rust simulation tests
 
 Run `npm run typecheck` and `npm run test:sim` before considering a change
-to `src/sim/**` complete.
+to `src/sim/**` complete. Run `cargo fmt --all`, the clippy command above and
+`cargo test --workspace` before considering a change to `crates/**` complete.
 
 Never run `vitest` (directly or via `npm test`/`npx vitest`). Only run
 lint checks in this repository.
@@ -46,6 +50,20 @@ lint checks in this repository.
   `route.web.ts` and left out of it by `pageExtensions`; `src/lib/desktop`
   covers what they did. Releases are cut by `.github/workflows/release.yml` and
   versioned `YYYY.MM.N` by `scripts/release-version.mjs`. See `docs.md`.
+- `crates/carviwings-sim` — the Rust simulation core, ported from `src/sim`
+  module by module on the `rust` branch. The root `Cargo.toml` is the cargo
+  workspace (it excludes `src-tauri`, which keeps its own); the plan, module
+  map and port rules live in `docs/rust-rewrite.md`, and
+  `.github/workflows/rust.yml` gates fmt/clippy/tests.
+
+## The Rust rewrite
+
+The staged port of `src/sim` to Rust lives on the `rust` branch and is
+described in `docs/rust-rewrite.md`: 64-bit floats, deterministic seeded RNG
+(bit-identical to the TypeScript original), and the TypeScript test suite as
+the golden reference. Until the shell switches over (phase 5), the TypeScript
+application keeps running from the same checkout and the workspace is purely
+additive.
 
 ## Working an issue
 

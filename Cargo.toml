@@ -1,0 +1,32 @@
+# Workspace for the Rust rewrite of CarviWings.
+#
+# The simulation core is being ported module by module from `src/sim` (see
+# `docs/rust-rewrite.md`). The TypeScript application keeps running from the
+# same checkout while the port lands, so this workspace is additive: nothing
+# here changes what `npm run dev` or `npm run build` do.
+#
+# `src-tauri` keeps its own workspace for now; once the desktop shell talks to
+# the Rust simulation directly it joins this one as a member.
+
+[workspace]
+resolver = "2"
+members = ["crates/*"]
+exclude = ["src-tauri"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.77.2"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/CarviFPV/CarviWings"
+
+[workspace.dependencies]
+glam = { version = "0.29", features = ["std"] }
+rand = "0.8"
+regex = "1"
+
+# The simulation is a hot loop called every frame, so release builds get the
+# same treatment the desktop shell gives itself.
+[profile.release]
+codegen-units = 1
+lto = true

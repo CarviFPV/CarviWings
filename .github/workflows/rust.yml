@@ -1,0 +1,60 @@
+# The Rust simulation core's own pipeline.
+#
+# Runs on every push to the `rust` rewrite branch and on every pull request,
+# so nothing reaches the branch unformatted, unlinted or untested. The
+# TypeScript application's checks (typecheck, test:sim) live in release.yml;
+# once the Rust core replaces `src/sim`, this workflow becomes the gate for
+# `main` as well.
+#
+# Both platforms run the full check: the simulation is written to be
+# platform-agnostic, and the desktop shell has to build on Windows anyway.
+
+name: Rust
+
+on:
+  push:
+    branches: [rust]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+# Two pushes to the same branch in quick succession only need the newest one
+# checked.
+concurrency:
+  group: rust-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: fmt / clippy / test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache the Rust build
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: . -> target
+
+      - name: Check formatting
+        run: cargo fmt --all --check
+
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Run the simulation tests
+        run: cargo test --workspace
