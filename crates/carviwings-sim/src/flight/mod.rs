@@ -14,10 +14,14 @@
 //! * [`physics`] — fixed-wing dynamics, and the one door every aircraft comes
 //!   through ([`physics::step_flight_dynamics`]).
 //! * [`rates`] — stick rates in the Betaflight vocabulary.
+//! * [`uav`] — the hangar: every aircraft the pilot can fly, its rates, its
+//!   paint and the hardware that fits it; [`builds`] the setups saved under a
+//!   name.
 //!
 //! [`config_data`]: crate::flight::config_data
 
 pub mod atmosphere;
+pub mod builds;
 pub mod config;
 pub mod config_data;
 pub mod damage;
@@ -32,3 +36,5 @@ pub mod powerplant;
 pub mod rates;
 pub mod state;
 pub mod telemetry;
+pub mod uav;
+pub(crate) mod uav_data;

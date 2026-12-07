@@ -81,10 +81,9 @@ Status per `src/sim` directory. "Ported" means the module exists under
 | `math/` | 516 | `math/` (scalar, vec3, quat, rng) | **ported** |
 | `geo/` | 620 + placePicker | `geo/` (wgs84, enu_frame, locations, place_picker) | **ported** |
 | `input/` (types) | 20 | `input/` (FlightInput) | **ported** (device polling stays host-side) |
-| `flight/` | ~9 000 | `flight/` (atmosphere, config + generated airframe data, state, damage, powerplant, multirotor, physics, rates, flight_modes, flight_controller, ground, launch, livery, telemetry) | **ported** except the hangar catalogue (`uav.ts`, `builds.ts`) |
+| `flight/` | ~9 000 | `flight/` (atmosphere, config + generated airframe data, state, damage, powerplant, multirotor, physics, rates, flight_modes, flight_controller, ground, launch, livery, telemetry, uav + generated hangar catalogue, builds) | **ported** |
 | `ai/autopilot` | ~480 | `ai/` (autopilot: fly-to cascade for wings and rotors) | **ported** — the AI's hands, and what RTH flies on |
 | `terrain/` (types) | 39 | `terrain/` (TerrainSampler contract) | **ported** as the interface; the field itself is phase 3 |
-| `flight/` rest | ~2 500 | — | `uav.ts` (hangar catalogue) and `builds.ts` (saved builds) — data, generated like the airframe table |
 | `config/` | 119 | — | phase 4 (ion token is browser-side) |
 | `physics/` | 142 | — | phase 3 (Rapier WASM → the native `rapier` crate) |
 | `terrain/` rest | ~1 040 | — | phase 3 (field, cache, settling, line of sight) |
@@ -107,9 +106,12 @@ Not portable by design: `input/keyboard.ts`, `input/gamepad.ts`,
 The airframe table in `flight/config_data.rs` is **generated**, not
 transcribed: `node scripts/port-flight-config.mjs` evaluates the TypeScript
 constants in `src/sim/flight/config.ts` and emits the Rust consts, carrying
-field comments over. While both implementations ship, the TypeScript table
-stays the source of truth — retune there, regenerate, and the two cannot
-drift apart.
+field comments over. The hangar catalogue in `flight/uav_data.rs` is generated
+the same way — `node scripts/port-flight-uav.mjs` evaluates the motors, packs,
+engines, tanks, rates and paints in `src/sim/flight/uav.ts` and references the
+airframe consts rather than copying them. While both implementations ship, the
+TypeScript tables stay the source of truth — retune there, regenerate, and the
+two cannot drift apart.
 
 ## Conventions carried over
 
