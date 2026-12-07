@@ -81,14 +81,16 @@ Status per `src/sim` directory. "Ported" means the module exists under
 | `math/` | 516 | `math/` (scalar, vec3, quat, rng) | **ported** |
 | `geo/` | 620 + placePicker | `geo/` (wgs84, enu_frame, locations, place_picker) | **ported** |
 | `input/` (types) | 20 | `input/` (FlightInput) | **ported** (device polling stays host-side) |
-| `flight/` core | ~5 300 | `flight/` (atmosphere, config, config_data, state, damage, powerplant, multirotor, physics, rates) | **ported** — fixed-wing and multirotor dynamics, damage, packs and tanks, stick rates |
-| `flight/` rest | ~4 500 | — | ground, launch, flightController, flightModes, uav, builds, livery, telemetry (phase 2b) |
+| `flight/` | ~9 000 | `flight/` (atmosphere, config + generated airframe data, state, damage, powerplant, multirotor, physics, rates, flight_modes, flight_controller, ground, launch, livery, telemetry) | **ported** except the hangar catalogue (`uav.ts`, `builds.ts`) |
+| `ai/autopilot` | ~480 | `ai/` (autopilot: fly-to cascade for wings and rotors) | **ported** — the AI's hands, and what RTH flies on |
+| `terrain/` (types) | 39 | `terrain/` (TerrainSampler contract) | **ported** as the interface; the field itself is phase 3 |
+| `flight/` rest | ~2 500 | — | `uav.ts` (hangar catalogue) and `builds.ts` (saved builds) — data, generated like the airframe table |
 | `config/` | 119 | — | phase 4 (ion token is browser-side) |
 | `physics/` | 142 | — | phase 3 (Rapier WASM → the native `rapier` crate) |
-| `terrain/` | 1 080 | — | phase 3 |
+| `terrain/` rest | ~1 040 | — | phase 3 (field, cache, settling, line of sight) |
 | `environment/` | 3 817 | — | phase 3 |
 | `engine/` | 1 148 | — | phase 3 |
-| `ai/` | 4 189 | — | phase 3 |
+| `ai/` rest | ~3 700 | — | phase 3 (perception, patrol, enemy controller, terrain avoidance, racers, formations) |
 | `mission/` | 3 899 | — | phase 4 |
 | `hud/` | 1 126 | — | phase 4 |
 | `audio/` | 750 | — | phase 4 (WebAudio graph stays host-side) |

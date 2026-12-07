@@ -28,7 +28,9 @@
 //! the JavaScript original bit for bit; the TypeScript test tolerances
 //! (down to 1e-12) are kept as Rust assertions.
 
+pub mod ai;
 pub mod flight;
 pub mod geo;
 pub mod input;
 pub mod math;
+pub mod terrain;
