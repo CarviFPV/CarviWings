@@ -12,14 +12,22 @@
 //! * [`weather`] — the weather as one piece of data, and the profile it
 //!   resolves into.
 //! * [`wind`] — the layered, gusting air the aircraft is flown through.
+//! * [`visibility`] — how well one aircraft can see another, through weather,
+//!   light, cloud and terrain.
+//! * [`precipitation`] — the screen-space geometry of rain seen from a moving
+//!   cockpit.
 //!
-//! (Visibility, precipitation, the METAR decoder, lightning, the weather
-//! generator, the sky profile and the video link follow in the next porting
-//! steps.)
+//! (The METAR decoder, lightning, the weather generator, the sky profile and
+//! the video link follow in the next porting steps.)
+//!
+//! Visibility looks through [`crate::terrain::line_of_sight`], which came with
+//! it: one sight line, shared by the detection model and the video link.
 
 pub mod clock;
+pub mod precipitation;
 pub mod sky;
 pub mod solar;
 pub mod types;
+pub mod visibility;
 pub mod weather;
 pub mod wind;

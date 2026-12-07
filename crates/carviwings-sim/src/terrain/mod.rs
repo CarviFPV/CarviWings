@@ -1,13 +1,19 @@
 //! Terrain sampling — the contract the flight side consumes.
 //!
-//! Types ported from `src/sim/terrain/types.ts`. The terrain *field* itself
-//! (grid, cache, settling, line of sight) is phase 3; what lives here is the
-//! interface the ground model and the collision gating are written against,
-//! so those modules can be ported now and filled in later.
+//! Types ported from `src/sim/terrain/types.ts`, and
+//! [`line_of_sight`] with them: the sight line the visibility model and the
+//! video link share. The terrain *field* itself (grid, cache, settling) is
+//! still to come in phase 3; what lives here is the interface the ground model
+//! and the collision gating are written against, so those modules can be
+//! ported now and filled in later.
 //!
 //! The implementation is injected: in the browser it wraps the Cesium-backed
 //! probe, in the native app it wraps whatever streams tiles. The simulation
 //! core never performs I/O itself.
+
+pub mod line_of_sight;
+
+pub use line_of_sight::has_line_of_sight;
 
 use crate::math::vec3::Vec3;
 
