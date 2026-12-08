@@ -22,7 +22,7 @@
 //! worst case is half an hour of sun, and UTC is always there for anyone who
 //! wants the instant stated exactly.
 
-use crate::math::scalar::clamp;
+use crate::math::scalar::{clamp, js_round};
 use crate::time::{days_from_civil, CalendarDay, Instant};
 
 /// Whether a clock setting is read as local time at the site, or as UTC.
@@ -66,13 +66,6 @@ pub struct MissionClock {
 }
 
 pub const MINUTES_PER_DAY: f64 = 1440.0;
-
-/// JavaScript's `Math.round`: the nearest integer, halves toward positive
-/// infinity. Rust's [`f64::round`] breaks the tie the other way, and the
-/// zones below are exactly the kind of number that hits a half.
-fn js_round(value: f64) -> f64 {
-    (value + 0.5).floor()
-}
 
 /// The whole-hour zone the given longitude sits in.
 ///

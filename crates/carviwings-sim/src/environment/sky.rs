@@ -24,7 +24,7 @@
 //! the valley is genuinely below you, and a sea of cloud seen from above is one
 //! of the things a mountain launch is for.
 
-use crate::math::scalar::clamp;
+use crate::math::scalar::{clamp, js_round};
 
 /// How much of the sky a layer covers, in the reported oktas bands.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -492,7 +492,9 @@ pub fn format_layer(layer: &CloudLayer) -> String {
 
 /// A layer written for a human: `Broken cumulus, base 1200 m`.
 pub fn describe_layer(layer: &CloudLayer) -> String {
-    let base = layer.base_agl.round() as i64;
+    // JS's `Math.round`: a deck half a metre below the launch point reads as
+    // `-0` there, which is zero, and here `f64::round` would read `-1`.
+    let base = js_round(layer.base_agl) as i64;
     let where_ = if base < 0 {
         format!("base {} m below launch", -base)
     } else {
@@ -690,6 +692,18 @@ mod tests {
                 700.0
             )),
             "Broken cumulus, base 1200 m"
+        );
+        // A deck half a metre below the launch point: JS's `Math.round` reads
+        // `-12.5` as `-12`, and so must this, or the human says one metre more
+        // than the report does.
+        assert_eq!(
+            describe_layer(&layer(
+                CloudAmount::Broken,
+                CloudType::Stratus,
+                -12.5,
+                300.0
+            )),
+            "Broken stratus, base 12 m below launch"
         );
     }
 }

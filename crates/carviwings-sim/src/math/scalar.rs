@@ -44,6 +44,14 @@ pub fn normalize_degrees(degrees: f64) -> f64 {
     }
 }
 
+/// JavaScript's `Math.round`: the nearest integer, with halves going toward
+/// positive infinity. Rust's [`f64::round`] breaks the tie the other way, and
+/// anything that mirrors a JS number — a zone offset, a temperature group —
+/// hits the half eventually.
+pub fn js_round(value: f64) -> f64 {
+    (value + 0.5).floor()
+}
+
 /// Move `current` toward `target` by at most `max_delta`.
 pub fn move_toward(current: f64, target: f64, max_delta: f64) -> f64 {
     let delta = target - current;
@@ -93,5 +101,18 @@ mod tests {
         assert_close(clamp_unit(1.5), 1.0, 0.0, "above one");
         assert_close(clamp_unit(-1.5), -1.0, 0.0, "below minus one");
         assert_close(clamp_unit(0.5), 0.5, 0.0, "inside");
+    }
+
+    #[test]
+    fn js_round_breaks_halves_the_javascript_way() {
+        // Toward positive infinity, which is *not* how `f64::round` breaks
+        // them: it sends negatives away from zero.
+        assert_close(js_round(2.5), 3.0, 0.0, "positive half up");
+        assert_close(js_round(2.4), 2.0, 0.0, "below the half");
+        assert_close(js_round(-0.5), 0.0, 0.0, "negative half lands on zero");
+        assert_close(js_round(-1.5), -1.0, 0.0, "and not one further down");
+        assert_close(js_round(-2.5), -2.0, 0.0, "same again");
+        // And the divergence this exists to prevent, spelled out:
+        assert_ne!(js_round(-1.5), (-1.5f64).round(), "the two disagree here");
     }
 }

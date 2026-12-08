@@ -39,7 +39,7 @@ use crate::environment::weather::{
     WeatherSource, WeatherState, WindLayer, WindSpec, NO_PRECIPITATION, UNLIMITED_VISIBILITY,
     WIND_REFERENCE_HEIGHT,
 };
-use crate::math::scalar::clamp;
+use crate::math::scalar::{clamp, js_round};
 use crate::time::Instant;
 
 const FEET_TO_METRES: f64 = 0.3048;
@@ -931,7 +931,10 @@ fn format_present_weather(state: &WeatherState) -> Option<String> {
 }
 
 fn format_temperature(celsius: f64) -> String {
-    let rounded = celsius.round() as i64;
+    // JS's `Math.round`, not Rust's: a half degree below zero rounds up in
+    // JavaScript (`-1.5` becomes `-1`, written `M01`) and down here, where
+    // `f64::round` would send it to `-2` and write `M02`.
+    let rounded = js_round(celsius) as i64;
     if rounded < 0 {
         format!("M{}", pad2(-rounded))
     } else {
@@ -1165,6 +1168,45 @@ mod tests {
         assert!(
             parse_metar("metar lszh 121620z 25012kt 9999 few018 17/13 q1009").is_some(),
             "but a report in lower case is still a report"
+        );
+    }
+
+    #[test]
+    fn a_negative_temperature_keeps_the_javascript_rounding() {
+        // JS's `Math.round` sends halves toward positive infinity, so -1.5 °C
+        // is written `M01` and -0.5 °C as `00`; Rust's `f64::round` would send
+        // both away from zero and write `M02` and `M01`. The group is built
+        // through the same path a report uses, so the whole line is checked.
+        let mut cold = preset_weather(Weather::Clear);
+        cold.layers = Vec::new();
+        cold.temperature_c = -1.5;
+        cold.dew_point_c = -2.5;
+        let written = format_metar(
+            &cold,
+            &MetarFormatOptions {
+                station: Some("ENGM".to_string()),
+                observed_at: Instant::from_calendar(2026, 3, 12).plus_minutes(12.0 * 60.0),
+            },
+        );
+        assert!(
+            written.contains("M01/M02"),
+            "halves below zero round toward zero's side, as JavaScript does: {written}"
+        );
+
+        let mut barely_below = preset_weather(Weather::Clear);
+        barely_below.layers = Vec::new();
+        barely_below.temperature_c = -0.5;
+        barely_below.dew_point_c = -0.5;
+        let written = format_metar(
+            &barely_below,
+            &MetarFormatOptions {
+                station: Some("ENGM".to_string()),
+                observed_at: Instant::from_calendar(2026, 3, 12).plus_minutes(12.0 * 60.0),
+            },
+        );
+        assert!(
+            written.contains("00/00"),
+            "and half a degree below zero is not a below-zero degree: {written}"
         );
     }
 
