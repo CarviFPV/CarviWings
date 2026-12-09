@@ -1,5 +1,13 @@
 import { assert, assertBetween, assertClose, suite } from "./harness";
 import { viewMagnification } from "../render/detailBudget";
+import {
+  MIN_AUTO_SCALE,
+  REFERENCE_PIXELS,
+  RENDER_SCALE_AUTO,
+  displayBudget,
+  displayDetailFactor,
+  isRenderScaleChoice,
+} from "../render/displayBudget";
 import { PLAYER_WING, SKYWALKER_X8 } from "../flight/config";
 import { PHYSICS_TIMESTEP, stepFlightDynamics } from "../flight/physics";
 import type { FlightEnvironment } from "../flight/physics";
@@ -775,5 +783,59 @@ export function runRenderTests(): void {
         `and neither does a plain view of ${bad}`,
       );
     }
+  });
+
+  suite("a wide screen costs what an ordinary one does", () => {
+    const auto = (cssWidth: number, cssHeight: number, presetScale = 1, msaaSamples = 4) =>
+      displayBudget({ cssWidth, cssHeight, presetScale, msaaSamples, choice: RENDER_SCALE_AUTO });
+
+    const fullHd = auto(1920, 1080);
+    assertClose(fullHd.resolutionScale, 1, 1e-9, "1080p is drawn at the preset's own scale");
+    assert(fullHd.msaaSamples === 4, "and keeps every sample the GPU was given");
+    assertClose(fullHd.detailFactor, 1, 1e-9, "and the world at the preset's own detail");
+
+    const qhd = auto(2560, 1440);
+    assertClose(qhd.resolutionScale, 1, 1e-9, "the reference screen is drawn natively");
+    assertClose(qhd.detailFactor, 1, 1e-9, "at exactly the preset's detail");
+
+    const uw = auto(3440, 1440);
+    assertBetween(uw.resolutionScale, 0.85, 0.87, "a 21:9 ultrawide is scaled to the reference's pixels");
+    assert(uw.renderedPixels <= REFERENCE_PIXELS, "and never shades more than the reference does");
+    assert(uw.msaaSamples === 4, "which leaves room for all four samples");
+    assertClose(uw.detailFactor, 3440 / 2560, 1e-9, "and relaxes the detail by how much wider it is");
+
+    const superUw = auto(5120, 1440);
+    assertBetween(superUw.resolutionScale, 0.7, 0.71, "a 32:9 panel is drawn at seven tenths");
+    assertClose(superUw.detailFactor, 2, 1e-9, "and is no longer asked for twice the world");
+
+    const huge = auto(7680, 2160);
+    assertClose(huge.resolutionScale, MIN_AUTO_SCALE, 1e-9, "a vast screen stops at the floor rather than going to mush");
+    assert(huge.msaaSamples === 2, "and gives up two samples instead, since it is still over budget");
+
+    const low = auto(3440, 1440, 0.75, 1);
+    assertClose(low.resolutionScale, 0.75, 1e-9, "a preset that already economises is left where it is");
+    assert(low.msaaSamples === 1, "with the samples it asked for");
+
+    const lowHuge = auto(7680, 2160, 0.5, 1);
+    assertClose(lowHuge.resolutionScale, 0.5, 1e-9, "and the floor never raises a preset that asked for less");
+
+    const portrait = displayDetailFactor(1440, 3440);
+    assertClose(portrait, 3440 / 2560, 1e-9, "a portrait screen is measured along its long edge too");
+
+    for (const fixed of [1, 0.85, 0.75, 0.6, 0.5] as const) {
+      const pinned = displayBudget({ cssWidth: 5120, cssHeight: 1440, presetScale: 1, msaaSamples: 4, choice: fixed });
+      assertClose(pinned.resolutionScale, fixed, 1e-9, `a pinned ${fixed} is drawn at exactly ${fixed}`);
+      assertClose(pinned.detailFactor, 1, 1e-9, "with the preset's detail untouched");
+      assert(pinned.msaaSamples === 4, "and its samples untouched");
+    }
+
+    for (const [w, h] of [[0, 1080], [1920, 0], [Number.NaN, 1080], [1920, Number.POSITIVE_INFINITY]]) {
+      const odd = auto(w as number, h as number);
+      assertClose(odd.resolutionScale, 1, 1e-9, `a ${w} x ${h} canvas changes nothing`);
+      assertClose(odd.detailFactor, 1, 1e-9, "not even the detail");
+    }
+
+    assert(isRenderScaleChoice("auto") && isRenderScaleChoice(0.75), "the menu's choices are recognised");
+    assert(!isRenderScaleChoice(0.3) && !isRenderScaleChoice("1") && !isRenderScaleChoice(null), "and nothing else is");
   });
 }

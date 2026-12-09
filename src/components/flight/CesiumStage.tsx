@@ -95,6 +95,7 @@ export default function CesiumStage({
         // `auto` becomes a real preset here, in the browser, at the moment the
         // flight is built — the one place the GPU can actually be asked about.
         quality: resolveGraphicsQuality(settings.graphicsQuality),
+        renderScale: settings.renderScale,
         worldDetail: settings.worldDetail,
         viewDistanceKm: settings.viewDistanceKm,
         spawnAltitudeAgl: mission.spawnAltitudeAgl,

@@ -1204,7 +1204,7 @@ Settings is sorted into five categories:
 
 | Category | What is in it |
 | --- | --- |
-| **Graphics** | Quality preset (Auto, Low, Medium, High, Ultra), world detail, view distance (default 60 km), FPV field of view (default 100°), camera shake, chase camera distance and height, clouds, volumetric clouds, rain, weather effects |
+| **Graphics** | Quality preset (Auto, Low, Medium, High, Ultra), render resolution (Auto, 100 %, 85 %, 75 %, 60 %, 50 %), world detail, view distance (default 60 km), FPV field of view (default 100°), camera shake, chase camera distance and height, clouds, volumetric clouds, rain, weather effects |
 | **Flight modes** | The flight controller table above, plus stick sensitivity for keyboard and controller |
 | **OSD** | On-screen display switch, the layout editor, minimap orientation and range |
 | **Audio** | Sound switch and volume, music switch, volume and station |
@@ -1273,6 +1273,42 @@ threshold is relaxed by the magnification so the tiles stay where the wide view
 put them. It reads nothing off the frame rate, it is the same number for the
 same field of view every time, and no other camera moves it: every other view
 holds one angle for the whole flight, the pilot's own FPV setting included.
+
+### Render resolution and big screens
+
+**A preset was never a promise about the screen.** Its cost was settled on a
+screen of an ordinary shape, and two of its bills grow with the screen rather
+than with the preset:
+
+- **Fill.** Every pixel is shaded, multisampled, cloud-marched and composited.
+  A 3440 × 1440 ultrawide is 2.4 times the pixels of 1080p and a 5120 × 1440
+  panel 3.6 times; with the four samples and full-resolution cloud march a
+  top-end card is given, a flight that holds sixty in a window drops to a crawl
+  the moment it goes full screen.
+- **The world.** A streamed tile is refined until its error is under the
+  preset's threshold in screen pixels. The FPV field of view is horizontal, so
+  a wider screen sees the same angle spread over more pixels and every tile
+  reports a bigger error — a 32:9 panel refines the whole view as though zoomed
+  in two times.
+
+**Auto**, the delivered render resolution, holds both to what a 2560 × 1440
+screen costs:
+
+| Screen (CSS pixels) | Drawn at | World detail relaxed by |
+| --- | --- | --- |
+| 1920 × 1080, 2560 × 1440 | 100 % | — |
+| 3440 × 1440 (21:9) | 86 % | 1.34 × |
+| 3840 × 2160 at 100 % scaling | 66 % | 1.5 × |
+| 5120 × 1440 (32:9) | 70 % | 2 × |
+| 7680 × 2160 | 60 % (the floor), two samples instead of four | 3 × |
+
+The frame is stretched over the panel by the browser; the HUD and OSD are
+separate layers and stay at the panel's native resolution. Neither number reads
+the frame rate: both come from the window's size and change only when it does —
+going full screen, leaving it, or moving to another monitor — so this is not the
+governor ruled out above. A pilot who would rather pay for every pixel picks
+100 %, and then exactly that is drawn, at the preset's own detail. See
+`src/sim/render/displayBudget.ts` and `src/lib/cesium/displayFit.ts`.
 
 **So loading is deliberately front-loaded instead.** Nothing is flown until the
 world is there:
@@ -1358,6 +1394,8 @@ because Windows Installer will not take a major version above 255.
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run test:sim` | Simulation test suite |
 | `npm run bench:sim` | What the simulation costs per frame, at a given contact count |
+| `npm run build:rust` | The Rust simulation core (`crates/sim-core`), to WebAssembly |
+| `npm run test:rust` | The core's own tests, then the parity suite that flies it against the TypeScript |
 | `npm run desktop:dev` | The desktop window, on a live dev server |
 | `npm run desktop:build` | The desktop application, installer and all |
 
@@ -1376,6 +1414,7 @@ re-bundled; types come from the `cesium` package through type-only imports.
 | `src/sim` | The simulation core — physics, flight, AI, mission, terrain, input, math, render, environment, hud, player — framework-agnostic |
 | `src/state` | App and store state |
 | `src-tauri` | The Tauri desktop shell |
+| `crates/sim-core` | The simulation core ported to Rust, built natively and to WebAssembly; see its README |
 
 The coordinate chain is `Earth → Cesium Cartesian (ECEF) → local ENU →
 physics`: the flight model runs in a local east-north-up frame in metres,

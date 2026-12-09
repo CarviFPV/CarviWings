@@ -23,6 +23,10 @@ from a checkout).
 - `npm run typecheck` — `tsc --noEmit`
 - `npm run test:sim` — compile and run the simulation test suite
 - `npm run bench:sim` — compile and run the simulation benchmarks
+- `npm run build:rust` — build `crates/sim-core` to WebAssembly (needs the
+  `wasm32-unknown-unknown` Rust target)
+- `npm run test:rust` — `cargo test` for the Rust core, then the parity suite
+  (`scripts/rust-parity.mjs`) that flies it against the TypeScript
 - `npm run desktop:dev` — the desktop window, on a live dev server (needs Rust)
 - `npm run desktop:build` — the packaged desktop application
 
@@ -41,6 +45,10 @@ lint checks in this repository.
   input, math, render, environment, hud, player), framework-agnostic and
   covered by `test:sim`
 - `src/state` — app/store state
+- `crates/sim-core` — the simulation core ported to Rust (maths, geodesy,
+  atmosphere, fixed-wing flight dynamics, display budget), bridged to the app
+  by `src/sim/rust/simCore.ts`. A change to a ported TypeScript module needs
+  the same change here, held by `npm run test:rust`.
 - `src-tauri` — the Tauri v2 desktop shell around a static export of the same
   app. That export has no server, so the two `app/api` route handlers are named
   `route.web.ts` and left out of it by `pageExtensions`; `src/lib/desktop`

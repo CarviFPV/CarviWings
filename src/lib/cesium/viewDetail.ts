@@ -28,6 +28,12 @@
  * of view for the whole flight — the pilot's own FPV setting included — so
  * there is no zoom to compensate for and nothing changes for them: the
  * magnification is 1 and the baseline is what is applied.
+ *
+ * The screen is the other thing that magnifies. The field of view is laid
+ * along the long edge, so an ultrawide panel spreads the same angle over more
+ * pixels and every tile reports a bigger error, exactly as a zoom would. Under
+ * the `auto` render scale that is answered the same way and multiplied in with
+ * the zoom; see `sim/render/displayBudget.ts` and `displayFit.ts`.
  */
 
 import type * as Cesium from "cesium";
@@ -62,6 +68,10 @@ export class ViewDetail {
   private readonly baselineGlobe: number;
   private readonly baselineTilesets: readonly number[];
   private applied = 1;
+  /** The camera's own zoom; only the ground view moves it. */
+  private zoom = 1;
+  /** The screen's shape; moves only when the window does. */
+  private display = 1;
 
   constructor(scene: Cesium.Scene, tilesets: readonly Cesium.Cesium3DTileset[]) {
     this.globe = scene.globe ?? undefined;
@@ -80,13 +90,34 @@ export class ViewDetail {
    * but the ground view asks for, every frame, for nothing.
    */
   setMagnification(magnification: number): void {
-    const wanted =
+    this.zoom =
       Number.isFinite(magnification) && magnification >= 1 ? magnification : 1;
-    // Exactly 1 is stated rather than approached: it is the preset's own
-    // number, and a camera that has stopped zooming should be holding it and
-    // not a twentieth either side of it.
+    this.restate(false);
+  }
+
+  /**
+   * Says how much more densely the screen packs the world than the screen the
+   * preset was settled against — see `sim/render/displayBudget.ts`. Changes
+   * only when the window does, so it is always stated, never approached.
+   */
+  setDisplayFactor(factor: number): void {
+    const wanted = Number.isFinite(factor) && factor >= 1 ? factor : 1;
+    if (wanted === this.display) return;
+    this.display = wanted;
+    this.restate(true);
+  }
+
+  private restate(force: boolean): void {
+    const wanted = this.zoom * this.display;
+    // Exactly the un-zoomed figure is stated rather than approached: it is the
+    // preset's own number for this screen, and a camera that has stopped
+    // zooming should be holding it and not a twentieth either side of it.
     const moved = Math.abs(wanted - this.applied);
-    if (moved < this.applied * RESTATE_FRACTION && !(wanted === 1 && moved > 0)) {
+    if (
+      !force &&
+      moved < this.applied * RESTATE_FRACTION &&
+      !(wanted === this.display && moved > 0)
+    ) {
       return;
     }
     this.applied = wanted;
@@ -103,8 +134,8 @@ export class ViewDetail {
     }
   }
 
-  /** The magnification the scene is currently being drawn under. */
+  /** The camera's zoom the scene is currently being drawn under. */
   get magnification(): number {
-    return this.applied;
+    return this.zoom;
   }
 }

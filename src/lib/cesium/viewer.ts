@@ -21,6 +21,11 @@ import { GRAPHICS_PRESETS, type GraphicsQuality } from "./quality";
 import { detectGpu } from "@/lib/gpuProbe";
 import { gpuAntiAliasing } from "@/sim/render/gpuProfile";
 import { loadScenery, WORLD_DETAIL, type Scenery, type WorldDetail } from "./scenery";
+import { DisplayFit } from "./displayFit";
+import {
+  RENDER_SCALE_AUTO,
+  type RenderScaleChoice,
+} from "@/sim/render/displayBudget";
 
 export { GRAPHICS_PRESETS };
 export type { GraphicsQuality };
@@ -29,6 +34,11 @@ export interface ViewerOptions {
   readonly quality: GraphicsQuality;
   /** Which 3D scenery is laid over the terrain; defaults to buildings. */
   readonly worldDetail?: WorldDetail;
+  /**
+   * How much of the screen is shaded: fitted to the window's size, or a fixed
+   * fraction of it. Defaults to fitting. See `sim/render/displayBudget.ts`.
+   */
+  readonly renderScale?: RenderScaleChoice;
 }
 
 export interface FlightViewer {
@@ -36,6 +46,8 @@ export interface FlightViewer {
   readonly viewer: Cesium.Viewer;
   /** What ended up on top of the terrain, and why, if it was downgraded. */
   readonly scenery: Scenery;
+  /** Holds the frame's cost to the window's size as it changes. */
+  readonly display: DisplayFit;
   destroy(): void;
 }
 
@@ -151,7 +163,15 @@ export async function createFlightViewer(
     );
   }
 
-  configureScene(cesium, viewer, options);
+  const antiAliasing = configureScene(cesium, viewer, options);
+  // Applied on top of the preset as soon as the canvas has a size, and again
+  // every time it changes — a flight started in a window and then taken full
+  // screen on an ultrawide is the case this is for.
+  const display = new DisplayFit(viewer, {
+    presetScale: preset.resolutionScale,
+    msaaSamples: antiAliasing.msaaSamples,
+    choice: options.renderScale ?? RENDER_SCALE_AUTO,
+  });
 
   // Buildings are streamed geometry, not part of the world's existence: a
   // failure there downgrades the view and is reported through `scenery.note`.
@@ -167,6 +187,7 @@ export async function createFlightViewer(
       onProgress: (detail) => callbacks.onStage?.("scenery", detail),
     });
   } catch (error) {
+    display.destroy();
     if (!viewer.isDestroyed()) viewer.destroy();
     throw error;
   }
@@ -175,7 +196,9 @@ export async function createFlightViewer(
     cesium,
     viewer,
     scenery,
+    display,
     destroy: () => {
+      display.destroy();
       scenery.destroy();
       if (!viewer.isDestroyed()) viewer.destroy();
     },
@@ -186,7 +209,7 @@ function configureScene(
   cesium: CesiumModule,
   viewer: Cesium.Viewer,
   options: ViewerOptions,
-): void {
+): { msaaSamples: number; fxaa: boolean } {
   const preset = GRAPHICS_PRESETS[options.quality];
   const scene = viewer.scene;
   const globe = scene.globe;
@@ -246,4 +269,6 @@ function configureScene(
   // Keep Cesium's required attribution visible but out of the flight display.
   const credits = viewer.cesiumWidget.creditContainer as HTMLElement;
   credits.classList.add("fpv-credits");
+
+  return antiAliasing;
 }

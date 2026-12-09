@@ -27,6 +27,7 @@ import {
 } from "./terrainProbe";
 import type { GraphicsQuality, LoadStage } from "./viewer";
 import { createFlightViewer } from "./viewer";
+import type { RenderScaleChoice } from "@/sim/render/displayBudget";
 import { ViewDetail } from "./viewDetail";
 import type { Scenery, WorldDetail } from "./scenery";
 import { WORLD_DETAIL, waitForSceneryStreamed } from "./scenery";
@@ -260,6 +261,8 @@ export interface FlightMissionConfig {
   /** Drives wind, cloud layout and development contacts. */
   readonly seed: string;
   readonly quality: GraphicsQuality;
+  /** Render scale: fitted to the window, or fixed. Defaults to fitted. */
+  readonly renderScale?: RenderScaleChoice;
   /** 3D scenery laid over the terrain: none, buildings, or photogrammetry. */
   readonly worldDetail?: WorldDetail;
   readonly viewDistanceKm: number;
@@ -1159,11 +1162,12 @@ export class FlightSession {
       tiles: 0.6,
     };
 
-    const { cesium, viewer, scenery } = await createFlightViewer(
+    const { cesium, viewer, scenery, display } = await createFlightViewer(
       container,
       {
         quality: config.quality,
         worldDetail: config.worldDetail,
+        renderScale: config.renderScale,
       },
       {
         onStage: (stage, detail) =>
@@ -1417,7 +1421,12 @@ export class FlightSession {
     // it. Built after the viewer and the scenery, because it reads the preset
     // back off both rather than keeping a second copy of it. See
     // `viewDetail.ts`; only the ground view's eye ever moves it.
-    cameraRig.setDetail(new ViewDetail(viewer.scene, scenery.tilesets));
+    const viewDetail = new ViewDetail(viewer.scene, scenery.tilesets);
+    cameraRig.setDetail(viewDetail);
+    // The screen's own magnification — an ultrawide spreads the same field of
+    // view over more pixels — is relaxed exactly like a zoom, from the first
+    // frame and on every resize after it. See `displayFit.ts`.
+    display.onDetailFactor((factor) => viewDetail.setDisplayFactor(factor));
 
     const session = new FlightSession({
       cesium,

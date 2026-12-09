@@ -1,0 +1,23 @@
+[package]
+name = "carviwings-sim-core"
+version = "0.0.0"
+description = "The CarviWings simulation core, in Rust: maths, geodesy, atmosphere, fixed-wing flight dynamics and the display budget. Builds natively and to WebAssembly."
+edition = "2021"
+rust-version = "1.77.2"
+publish = false
+license-file = "../../LICENSE"
+
+# Native for `cargo test` and for the Tauri shell to link against later; a C-ABI
+# WebAssembly module for the browser, with no wasm-bindgen and no JavaScript
+# glue to keep in step — see `src/ffi.rs`.
+[lib]
+name = "sim_core"
+crate-type = ["rlib", "cdylib"]
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"

@@ -15,7 +15,9 @@
     "tauri": "tauri",
     "typecheck": "tsc --noEmit",
     "test:sim": "tsc -p tsconfig.test.json && node .test-build/sim/__tests__/run.js",
-    "bench:sim": "tsc -p tsconfig.test.json && node .test-build/sim/__tests__/bench.js"
+    "bench:sim": "tsc -p tsconfig.test.json && node .test-build/sim/__tests__/bench.js",
+    "build:rust": "cargo build --release --manifest-path crates/sim-core/Cargo.toml --target wasm32-unknown-unknown",
+    "test:rust": "cargo test --release --manifest-path crates/sim-core/Cargo.toml && npm run build:rust && tsc -p tsconfig.test.json && node scripts/rust-parity.mjs"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.20.0",

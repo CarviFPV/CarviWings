@@ -33,3 +33,6 @@ yarn-error.log*
 /test-results/
 /.test-build/
 /.playwright/
+
+# Rust build output (the simulation core; src-tauri keeps its own ignore)
+/crates/*/target/

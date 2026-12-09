@@ -27,6 +27,11 @@ import {
   type GraphicsQualityChoice,
 } from "@/lib/cesium/quality";
 import { detectGpu } from "@/lib/gpuProbe";
+import {
+  RENDER_SCALE_AUTO,
+  RENDER_SCALE_CHOICES,
+  type RenderScaleChoice,
+} from "@/sim/render/displayBudget";
 import type { GpuProfile } from "@/sim/render/gpuProfile";
 import {
   WORLD_DETAIL,
@@ -302,6 +307,34 @@ function GraphicsPane() {
           instead: the loading screen streams the field, the whole circle around
           it and the country behind that, which is why a higher preset costs
           loading time rather than frames.
+        </p>
+      </section>
+
+      <section>
+        <SectionLabel>Render resolution</SectionLabel>
+        <OptionGroup<RenderScaleChoice>
+          columns={6}
+          value={settings.renderScale}
+          onChange={(value) => settings.set("renderScale", value)}
+          options={RENDER_SCALE_CHOICES.map((key) => ({
+            value: key,
+            label: key === RENDER_SCALE_AUTO ? "Auto" : `${Math.round(key * 100)}%`,
+            hint:
+              key === RENDER_SCALE_AUTO
+                ? "Fit to screen"
+                : key === 1
+                  ? "Native"
+                  : "Upscaled",
+          }))}
+        />
+        <p className="mt-2 text-2xs leading-relaxed text-osd-faint">
+          <span className="text-osd-dim">Auto</span> is for big screens. An
+          ultrawide or 4K panel has two to four times the pixels of 1080p, and
+          the FPV view spreads the same angle over all of them, so the world is
+          asked for in deeper detail too. Auto draws such a screen at the cost
+          of a 2560 &times; 1440 one &mdash; fewer shaded pixels, the same tiles
+          &mdash; and changes only when the window does, never with the frame
+          rate. The HUD is always drawn at full resolution.
         </p>
       </section>
 

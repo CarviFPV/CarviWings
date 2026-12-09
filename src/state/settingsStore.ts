@@ -16,6 +16,11 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import type { GraphicsQualityChoice } from "@/lib/cesium/quality";
 import {
+  RENDER_SCALE_AUTO,
+  isRenderScaleChoice,
+  type RenderScaleChoice,
+} from "@/sim/render/displayBudget";
+import {
   GRAPHICS_QUALITY_AUTO,
   isGraphicsQualityChoice,
 } from "@/lib/cesium/quality";
@@ -71,6 +76,12 @@ export interface Settings {
    * before the flight. Resolved to a real preset by `lib/gpuProbe.ts`.
    */
   graphicsQuality: GraphicsQualityChoice;
+  /**
+   * How much of the screen is shaded: `auto` fits the frame to the cost of a
+   * 2560 × 1440 screen, which is what keeps an ultrawide panel at full frame
+   * rate; a number draws exactly that fraction of every pixel.
+   */
+  renderScale: RenderScaleChoice;
   /** 3D geometry laid over the terrain: none, buildings, or photogrammetry. */
   worldDetail: WorldDetail;
   /** Visible distance in kilometres; drives the camera far plane. */
@@ -161,6 +172,7 @@ export const DEFAULT_SETTINGS: Settings = {
   // machine is asked instead, and whatever it says can still be overruled on
   // the menu.
   graphicsQuality: GRAPHICS_QUALITY_AUTO,
+  renderScale: RENDER_SCALE_AUTO,
   worldDetail: WORLD_DETAIL.Buildings,
   viewDistanceKm: 60,
   fpvFieldOfView: 100,
@@ -466,6 +478,9 @@ export const useSettingsStore = create<SettingsStore>()(
           graphicsQuality: isGraphicsQualityChoice(stored.graphicsQuality)
             ? stored.graphicsQuality
             : DEFAULT_SETTINGS.graphicsQuality,
+          renderScale: isRenderScaleChoice(stored.renderScale)
+            ? stored.renderScale
+            : DEFAULT_SETTINGS.renderScale,
           // A block written before the panel remembered this carries no
           // source at all, and `PRESET` is a source a *sky* can still be
           // filed under but not one the panel offers. Both land on the
@@ -492,6 +507,7 @@ export function readSettings(): Settings {
   const state = useSettingsStore.getState();
   return {
     graphicsQuality: state.graphicsQuality,
+    renderScale: state.renderScale,
     worldDetail: state.worldDetail,
     viewDistanceKm: state.viewDistanceKm,
     fpvFieldOfView: state.fpvFieldOfView,
